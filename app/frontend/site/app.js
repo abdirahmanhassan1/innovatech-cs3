@@ -57,10 +57,15 @@ function logout() {
 // ---------- API ----------
 
 async function api(path, options = {}) {
+  // The ID token is valid for 60 minutes. When it has expired, send the user to the sign-in page again
+  // instead of calling the HR API without a token.
+  const t = token();
+  if (!t) { await login(); throw new Error("Your session has expired. Redirecting to the sign-in page."); }
   const resp = await fetch(path, {
     ...options,
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, ...(options.headers || {}) },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}`, ...(options.headers || {}) },
   });
+  if (resp.status === 401) { sessionStorage.removeItem("id_token"); await login(); throw new Error("Your session has expired. Redirecting to the sign-in page."); }
   const body = resp.status === 204 ? null : await resp.json();
   if (!resp.ok) throw new Error(body && body.detail ? JSON.stringify(body.detail) : `HTTP ${resp.status}`);
   return body;
@@ -110,7 +115,8 @@ async function loadAudit() {
 }
 
 async function refresh(canManage) {
-  try { await Promise.all([loadEmployees(canManage), loadAudit()]); }
+  // Employees first: loading them updates finished workflows, which adds audit entries.
+  try { await loadEmployees(canManage); await loadAudit(); }
   catch (err) { show(err.message, true); }
 }
 
