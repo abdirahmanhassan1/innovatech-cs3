@@ -1,0 +1,26 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+tfplan
+crash.log
+
+# Environment-specific configuration (generated from Terraform output)
+k8s/config.env
+
+# Keys and kubeconfigs
+*.pem
+*.key
+kubeconfig*
+*.kubeconfig
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# OS / editor
+.DS_Store
+.vscode/
