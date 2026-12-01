@@ -142,6 +142,8 @@ locals {
 resource "aws_cloudwatch_dashboard" "platform" {
   dashboard_name = "${var.project}-platform"
   dashboard_body = jsonencode({
+    # Keep the period of each widget instead of the automatic period of the dashboard.
+    periodOverride = "inherit"
     widgets = [
       {
         type       = "text", x = 0, y = 0, width = 24, height = 1,
@@ -155,15 +157,17 @@ resource "aws_cloudwatch_dashboard" "platform" {
       {
         type = "metric", x = 8, y = 1, width = 8, height = 6,
         properties = {
-          title   = "Failed workflows (24 hours)", view = "singleValue", region = var.region, stat = "Sum", period = 86400,
-          metrics = [for k, v in local.workflows : ["AWS/States", "ExecutionsFailed", "StateMachineArn", v, { label = k }]]
+          title                = "Failed workflows (selected time range)", view = "singleValue", region = var.region, stat = "Sum", period = 300,
+          setPeriodToTimeRange = true,
+          metrics              = [for k, v in local.workflows : ["AWS/States", "ExecutionsFailed", "StateMachineArn", v, { label = k }]]
         }
       },
       {
         type = "metric", x = 16, y = 1, width = 8, height = 6,
         properties = {
-          title   = "Succeeded workflows (24 hours)", view = "singleValue", region = var.region, stat = "Sum", period = 86400,
-          metrics = [for k, v in local.workflows : ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", v, { label = k }]]
+          title                = "Succeeded workflows (selected time range)", view = "singleValue", region = var.region, stat = "Sum", period = 300,
+          setPeriodToTimeRange = true,
+          metrics              = [for k, v in local.workflows : ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", v, { label = k }]]
         }
       },
       # Row 2: HR API
