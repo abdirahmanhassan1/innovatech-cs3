@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Innovatech HR Portal</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/config.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Innovatech HR Portal</h1>
+    <div id="account" hidden>
+      <span id="who"></span>
+      <button id="logout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="signed-out">
+      <p>Sign in with your Innovatech account to continue.</p>
+      <button id="login" type="button">Sign in</button>
+    </section>
+
+    <section id="profile" hidden>
+      <h2>My account</h2>
+      <dl id="profile-details"></dl>
+    </section>
+
+    <section id="onboard" hidden>
+      <h2>Onboard a new employee</h2>
+      <form id="onboard-form">
+        <label>Name <input name="name" required maxlength="100"></label>
+        <label>Email <input name="email" type="email" required></label>
+        <label>Department <input name="department" required maxlength="64"></label>
+        <label>Role
+          <select name="role" required>
+            <option value="developer">Developer</option>
+            <option value="sales">Sales</option>
+            <option value="hr-staff">HR staff</option>
+          </select>
+        </label>
+        <button type="submit">Start onboarding</button>
+      </form>
+    </section>
+
+    <section id="employees" hidden>
+      <h2>Employees <button id="refresh" type="button">Refresh</button></h2>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>Status</th><th>Workplace</th><th></th></tr></thead>
+        <tbody id="employee-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="audit" hidden>
+      <h2>Audit log (latest 50)</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Employee</th></tr></thead>
+        <tbody id="audit-rows"></tbody>
+      </table>
+    </section>
+
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>
