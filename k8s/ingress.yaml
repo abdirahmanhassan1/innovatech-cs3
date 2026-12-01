@@ -1,0 +1,36 @@
+# One HTTPS entry point. /api goes to the API, everything else to the frontend.
+# cert-manager requests the certificate from Let's Encrypt; Traefik (built into k3s) terminates TLS.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hr-portal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    traefik.ingress.kubernetes.io/router.middlewares: hr-portal-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [PORTAL_HOST]       # replaced from config.env by kustomize
+      secretName: hr-portal-tls
+  rules:
+    - host: PORTAL_HOST
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: hr-api, port: { name: http } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: hr-frontend, port: { name: http } }
+---
+# Plain HTTP requests are redirected to HTTPS.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true

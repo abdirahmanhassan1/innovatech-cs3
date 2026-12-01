@@ -1,0 +1,9 @@
+# The "restricted" Pod Security Standard is enforced: pods must run as non-root, without privilege escalation,
+# with all Linux capabilities dropped and the default seccomp profile. Pods that break these rules are rejected.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hr-portal
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
