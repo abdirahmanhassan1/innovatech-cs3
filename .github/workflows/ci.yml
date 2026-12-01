@@ -1,0 +1,78 @@
+# CI for the HR portal. Runs on GitHub-hosted runners: building and testing needs no access to AWS.
+# A failing test stops the pipeline, so a broken version never becomes a container image.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hr
+          POSTGRES_PASSWORD: hr
+          POSTGRES_DB: hr_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hr" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: app/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/api/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Unit and integration tests
+        env:
+          DATABASE_URL: postgresql://hr:hr@localhost:5432/hr_test
+        run: python -m pytest -v
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  images:
+    needs: [test, terraform]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        component: [api, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: app/${{ matrix.component }}
+          push: true
+          tags: |
+            ghcr.io/abdirahmanhassan1/innovatech-cs3-${{ matrix.component }}:latest
+            ghcr.io/abdirahmanhassan1/innovatech-cs3-${{ matrix.component }}:${{ github.sha }}

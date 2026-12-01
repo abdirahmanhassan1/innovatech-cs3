@@ -1,0 +1,21 @@
+:root { --ink: #101820; --accent: #0f7c82; --line: #d5dddd; --soft: #eef4f4; --error: #b42318; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--accent); color: #fff; }
+header h1 { font-size: 1.25rem; margin: 0; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+section { margin-bottom: 32px; }
+h2 { font-size: 1.1rem; display: flex; gap: 12px; align-items: center; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+header button { background: #fff; color: var(--accent); }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+input, select { padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+th { background: var(--soft); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+dt { font-weight: 600; }
+#message { min-height: 1.5em; }
+#message.error { color: var(--error); }
+@media (max-width: 700px) { table { display: block; overflow-x: auto; } }

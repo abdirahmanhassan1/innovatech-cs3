@@ -1,0 +1,29 @@
+server {
+    listen 8080;
+    server_tokens off;
+    root /usr/share/nginx/html;
+
+    # Browser security headers: no framing, no content sniffing, scripts only from this site,
+    # network calls only to this site and the Cognito sign-in domain.
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${COGNITO_DOMAIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self' ${COGNITO_DOMAIN}" always;
+
+    # Runtime configuration for the browser app. Not secret: these values are visible to every user anyway.
+    location = /config.js {
+        default_type application/javascript;
+        add_header Cache-Control "no-store" always;
+        return 200 'window.APP_CONFIG = { cognitoDomain: "${COGNITO_DOMAIN}", clientId: "${COGNITO_CLIENT_ID}", redirectUri: "${PORTAL_URL}/" };';
+    }
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}
