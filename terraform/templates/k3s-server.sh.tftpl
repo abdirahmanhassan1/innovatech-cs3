@@ -1,0 +1,22 @@
+#!/bin/bash
+# First boot of the k3s server: installs Kubernetes (control plane and worker in one).
+set -euxo pipefail
+
+hostnamectl set-hostname k3s-server
+
+# Key-based SSH only.
+cat > /etc/ssh/sshd_config.d/10-hardening.conf <<'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+EOF
+systemctl reload ssh || true
+
+# k3s from the v1.32 release channel. --tls-san adds the public address to the API certificate,
+# so kubectl on the admin laptop can verify the server.
+curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=v1.32 K3S_TOKEN='${token}' sh -s - server \
+  --tls-san ${public_ip} \
+  --node-label topology.kubernetes.io/zone=${zone}
+
+# Automatic security updates for the node itself.
+apt-get install -y unattended-upgrades

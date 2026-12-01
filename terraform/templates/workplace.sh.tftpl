@@ -1,0 +1,43 @@
+#!/bin/bash
+# First boot of an employee workplace (role: ${role}).
+# Order matters: the security baseline is applied before any application is installed.
+set -euxo pipefail
+exec > >(tee /var/log/workplace-setup.log) 2>&1
+
+export DEBIAN_FRONTEND=noninteractive
+
+# ---------- 1. Security baseline ----------
+# No inbound connections at all; management goes through the Systems Manager agent (outbound HTTPS).
+apt-get update
+apt-get install -y ufw unattended-upgrades auditd
+ufw default deny incoming
+ufw default allow outgoing
+ufw --force enable
+
+# SSH is not used on workplaces: disable the service completely.
+systemctl disable --now ssh.socket ssh.service || true
+
+# Daily automatic security updates.
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+
+# Audit logging of logins and privilege use.
+systemctl enable --now auditd
+
+# ---------- 2. Enrollment check ----------
+# The Systems Manager agent is part of the Ubuntu image; make sure it runs so the device appears in Fleet Manager.
+snap start amazon-ssm-agent || systemctl start snap.amazon-ssm-agent.amazon-ssm-agent.service || true
+
+# ---------- 3. Applications for this role ----------
+for app in ${apps}; do
+  case "$app" in
+    code)    snap install code --classic ;;
+    firefox) snap install firefox ;;
+    *)       apt-get install -y "$app" ;;
+  esac
+done
+
+# Record what was installed, so it can be checked through Systems Manager.
+echo "role=${role} apps=${apps} baseline=ufw,ssh-disabled,unattended-upgrades,auditd" > /etc/innovatech-workplace

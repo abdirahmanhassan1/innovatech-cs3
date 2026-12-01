@@ -1,0 +1,18 @@
+#!/bin/bash
+# First boot of the k3s agent: joins the cluster as a worker node.
+set -euxo pipefail
+
+hostnamectl set-hostname k3s-agent
+
+cat > /etc/ssh/sshd_config.d/10-hardening.conf <<'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+EOF
+systemctl reload ssh || true
+
+# The agent keeps retrying until the server is up, so the start order of the two instances does not matter.
+curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=v1.32 K3S_TOKEN='${token}' K3S_URL='https://${server_ip}:6443' sh -s - agent \
+  --node-label topology.kubernetes.io/zone=${zone}
+
+apt-get install -y unattended-upgrades

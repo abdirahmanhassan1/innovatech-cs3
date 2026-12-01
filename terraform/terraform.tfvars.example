@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is not committed.
+
+# Public IP of the admin laptop. Run "curl -s ifconfig.me" on the laptop itself, not in CloudShell.
+admin_cidr = "203.0.113.10/32"
+
+# Existing EC2 key pair for SSH to the cluster nodes.
+key_name = "innovatech-key"
+
+# First HR user: receives a temporary password by email.
+hr_admin_email = "hr.admin@example.com"
+
+# Budget alerts through SNS. Leave empty to skip.
+alert_email      = ""
+budget_limit_usd = 50
