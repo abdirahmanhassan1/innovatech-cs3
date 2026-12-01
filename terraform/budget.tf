@@ -1,4 +1,4 @@
-# Cost management (REQ-NCA-P3-12): a monthly budget with alerts through SNS.
+# Cost management (REQ-NCA-P3-12): a monthly budget with alerts through SNS. The CloudWatch alarms use the same topic.
 # AWS Budgets publishes to SNS, and SNS sends the email (direct email verification does not work in the sandbox).
 
 resource "aws_sns_topic" "alerts" {
@@ -16,6 +16,14 @@ resource "aws_sns_topic_policy" "alerts" {
       Action    = "SNS:Publish"
       Resource  = aws_sns_topic.alerts.arn
       Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } }
+      },
+      {
+        Sid       = "AllowCloudWatchAlarmsToPublish"
+        Effect    = "Allow"
+        Principal = { Service = "cloudwatch.amazonaws.com" }
+        Action    = "SNS:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+        Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } }
     }]
   })
 }
