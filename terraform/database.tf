@@ -28,10 +28,10 @@ resource "aws_db_instance" "hr" {
   publicly_accessible    = false
   multi_az               = false # single AZ to limit cost; see the design document for the failover trade-off
 
-  backup_retention_period = 7
-  copy_tags_to_snapshot   = true
-  deletion_protection     = false
-  skip_final_snapshot     = false
+  backup_retention_period   = 7
+  copy_tags_to_snapshot     = true
+  deletion_protection       = false
+  skip_final_snapshot       = false
   final_snapshot_identifier = "${var.project}-hr-final"
 
   auto_minor_version_upgrade = true
