@@ -1,0 +1,29 @@
+# Kubernetes RBAC (REQ-NCA-P3-09): operators may look at and restart the HR portal, but cannot read secrets,
+# change network policies or touch other namespaces. Full cluster-admin stays with the platform administrator.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hr-portal-operator
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, configmaps, events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch, patch] # patch = rolling restart and scaling
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    verbs: [get, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hr-portal-operators
+subjects:
+  - kind: Group
+    name: innovatech:operators
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: hr-portal-operator
+  apiGroup: rbac.authorization.k8s.io
