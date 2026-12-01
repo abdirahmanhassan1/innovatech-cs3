@@ -20,7 +20,7 @@ resource "aws_db_instance" "hr" {
 
   allocated_storage     = 20
   max_allocated_storage = 50
-  storage_type          = "gp3"
+  storage_type          = "gp2" # gp3 for RDS is blocked by a service control policy in the Fontys sandbox
   storage_encrypted     = true
 
   db_subnet_group_name   = aws_db_subnet_group.hr.name
