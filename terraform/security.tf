@@ -9,7 +9,7 @@ resource "aws_security_group" "cluster" {
 
 resource "aws_vpc_security_group_ingress_rule" "cluster_http" {
   security_group_id = aws_security_group.cluster.id
-  description       = "HTTP, only used for the Let's Encrypt challenge and the redirect to HTTPS"
+  description       = "HTTP, only used for the Lets Encrypt challenge and the redirect to HTTPS"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 80
