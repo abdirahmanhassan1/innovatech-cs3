@@ -87,6 +87,11 @@ function row(cells) {
   return tr;
 }
 
+// Employees whose workflow was started from this page, so the message can be updated when it has finished.
+const watching = new Map();
+let pollTimer = null;
+const PENDING = ["onboarding", "offboarding"];
+
 async function loadEmployees(canManage) {
   const list = await api("/api/employees");
   const body = $("employee-rows");
@@ -98,12 +103,33 @@ async function loadEmployees(canManage) {
       action.textContent = "Offboard";
       action.onclick = async () => {
         if (!confirm(`Offboard ${e.name}? The account is disabled and the workplace is deleted.`)) return;
-        try { await api(`/api/employees/${e.id}/offboard`, { method: "POST" }); show(`Offboarding started for ${e.name}.`); }
+        try {
+          await api(`/api/employees/${e.id}/offboard`, { method: "POST" });
+          watching.set(e.id, e.name);
+          show(`Offboarding started for ${e.name}.`);
+        }
         catch (err) { show(err.message, true); }
         refresh(canManage);
       };
     }
     body.appendChild(row([e.id, e.name, e.email, e.department, e.role, e.status, e.workplace_instance_id, action]));
+  }
+  return list;
+}
+
+// Replaces the "started" message with the result once the workflow of a watched employee has finished.
+function reportFinished(list) {
+  const done = {
+    active: (n) => [`Onboarding of ${n} finished: the account and the workplace are ready.`, false],
+    offboarded: (n) => [`Offboarding of ${n} finished: the account is disabled and the workplace is removed.`, false],
+    failed: (n) => [`The workflow for ${n} failed. See the audit log.`, true],
+  };
+  for (const [id, name] of watching) {
+    const e = list.find((x) => x.id === id);
+    if (e && done[e.status]) {
+      show(...done[e.status](name));
+      watching.delete(id);
+    }
   }
 }
 
@@ -116,8 +142,14 @@ async function loadAudit() {
 
 async function refresh(canManage) {
   // Employees first: loading them updates finished workflows, which adds audit entries.
-  try { await loadEmployees(canManage); await loadAudit(); }
-  catch (err) { show(err.message, true); }
+  try {
+    const list = await loadEmployees(canManage);
+    await loadAudit();
+    reportFinished(list);
+    // While a workflow is still running, check again every 5 seconds.
+    clearTimeout(pollTimer);
+    if (list.some((e) => PENDING.includes(e.status))) pollTimer = setTimeout(() => refresh(canManage), 5000);
+  } catch (err) { show(err.message, true); }
 }
 
 // ---------- Start ----------
@@ -164,6 +196,7 @@ async function start() {
       const data = Object.fromEntries(new FormData(ev.target));
       try {
         const e = await api("/api/employees", { method: "POST", body: JSON.stringify(data) });
+        watching.set(e.id, e.name);
         show(`Onboarding started for ${e.name}. The status changes to active when the workflow has finished.`);
         ev.target.reset();
       } catch (err) { show(err.message, true); }
